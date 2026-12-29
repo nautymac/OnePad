@@ -7,13 +7,12 @@
 #pragma once
 #include "common.h"
 #include "config.h"
+#include "haptics.h"
 #include "usbip.h"
 #include "vendor.h"
 #include <atomic>
 
 namespace onepad {
-
-struct XInputSnapshot { bool ok = false; uint16_t buttons = 0; uint8_t lt = 0, rt = 0; int16_t lx = 0, ly = 0, rx = 0, ry = 0; };
 
 inline std::vector<uint8_t> HexBytes(const char* hex) {
     std::vector<uint8_t> v; for (size_t i = 0; hex[i] && hex[i + 1]; i += 2) { char b[3] = {hex[i], hex[i + 1], 0}; v.push_back((uint8_t)strtol(b, nullptr, 16)); } return v;
@@ -22,6 +21,7 @@ inline std::vector<uint8_t> HexBytes(const char* hex) {
 class DeckDevice {
 public:
     std::function<void(uint16_t left, uint16_t right)> onRumble;
+    std::function<void(const HapticTick&)> onHaptic;
     std::function<void(bool claimed)> onClaimChanged;
 
     void Configure(const DeckConfig& c) { cfg_ = c; }
@@ -57,10 +57,11 @@ public:
     void SetPassPads(bool on) { passPads_ = on; }
     // When false, buttons/sticks/triggers are left idle too (only Steam/QAM pass): used on the desktop so Steam's desktop layout cannot turn the pad into keyboard/mouse input.
     void SetPassButtons(bool on) { passButtons_ = on; }
+    void SetHomeIsGuide(bool on) { std::lock_guard<std::mutex> g(m_); cfg_.homeIsGuide = on; }   // Home = Steam button and Setup = QAM, or the other way round
     void SetPassGrips(bool on) { passGrips_ = on; }     // L4/R4 bits follow the button routing, not the pad routing
     bool PassPads() const { return passPads_; }
 
-    void Update(const VendorState& s0, const XInputSnapshot& x, bool gripLeft, bool gripRight) {
+    void Update(const VendorState& s0, bool gripLeft, bool gripRight) {
         std::lock_guard<std::mutex> g(m_);
         VendorState s = s0;
         if (!passPads_) {
@@ -69,7 +70,7 @@ public:
         if (!passGrips_) gripLeft = gripRight = false;
         uint64_t b = 0;
         auto set = [&](int bit, bool on) { if (on) b |= (1ULL << bit); };
-        (void)x;   // XInput is not used: the real Xbox node is disabled while Steam runs, everything comes from the vendor report
+        // Everything comes from the vendor report, not from XInput: the real Xbox pad may be hidden.
         // buttons2: A 0x80  B 0x40  X 0x20  Y 0x10  LB 0x08  LT 0x04  RB 0x02  RT 0x01   (A/B/X/Y measured, rest per Prd)
         set(7, s.buttons2 & 0x80); set(5, s.buttons2 & 0x40); set(6, s.buttons2 & 0x20); set(4, s.buttons2 & 0x10);
         set(3, s.buttons2 & 0x08); set(2, s.buttons2 & 0x02);
@@ -96,7 +97,7 @@ public:
         }
         set(19, lt); set(20, rt);
         if ((b & ~0x180000ULL) != (lastLogged_ & ~0x180000ULL)) {   // log button changes (ignore pad-touch bits)
-            LOGI("deck: buttons=%016llX  raw b1=%02X b2=%02X b3=%02X b4=%02X trig=%u/%u", (unsigned long long)b, s.buttons1, s.buttons2, s.buttons3, s.buttons4, s.lTrigger, s.rTrigger);
+            LOGD("deck: buttons=%016llX  raw b1=%02X b2=%02X b3=%02X b4=%02X trig=%u/%u", (unsigned long long)b, s.buttons1, s.buttons2, s.buttons3, s.buttons4, s.lTrigger, s.rTrigger);
             lastLogged_ = b;
         }
         buttons_ = passButtons_ ? b : (b & ((1ULL << 13) | (1ULL << 50)));
@@ -149,11 +150,17 @@ private:
 
     int SetReport(uint8_t iface, uint8_t type, uint8_t id, const uint8_t* d, int n) {
         if (iface != 2) return 0;                       // keyboard/mouse LEDs etc: accept
-        if (type != 3 || n < 2) return 0;
+        if (type != 3 || n < 3) return 0;
         std::lock_guard<std::mutex> g(m_);
         lastSet_.assign(d, d + n); lastSet_.resize(64, 0);
         uint8_t cmd = d[0], len = d[1];
-        { char hx[80]; int o = 0; for (int i = 0; i < n && i < 20 && o < 70; i++) o += snprintf(hx + o, sizeof hx - o, "%02x", d[i]); LOGI("deck: SET cmd=%02x len=%u [%s]", cmd, len, hx); }
+        // Steam repeats itself all the time (a keep-alive every 3 s, rumble and haptics while playing): log a message once, and again only when its content changes.
+        bool effects = cmd == 0x8F || cmd == 0xEA || cmd == 0xEB; auto& last = logged_[cmd << 8 | (cmd == 0x87 ? d[2] : 0)];   // Steam alternates between settings (0x87): one entry for each
+        news_ = last.empty() || (!effects && last != lastSet_);
+        if (news_ || Log::I().DebugOn()) {
+            last = lastSet_; char hx[80]; int o = 0; for (int i = 0; i < n && i < 20 && o < 70; i++) o += snprintf(hx + o, sizeof hx - o, "%02x", d[i]);
+            LOGI("deck: SET cmd=%02x len=%u [%s]", cmd, len, hx);
+        }
         switch (cmd) {
             case 0x81: SetClaimed(true, "CLEAR_DIGITAL_MAPPINGS"); break;
             case 0x85: case 0x8E: SetClaimed(false, cmd == 0x85 ? "SET_DEFAULT_DIGITAL_MAPPINGS" : "LOAD_DEFAULT_SETTINGS"); break;
@@ -171,7 +178,11 @@ private:
                     if (onRumble) onRumble((uint16_t)l, (uint16_t)r);
                 }
                 break; }
-            case 0x8F: break; // haptic pulse on a trackpad: no actuator exposed, ignore
+            case 0x8F: case 0xEA: { // trackpad haptics: pulse train, named effect
+                HapticTick t; if (!ParseSteamHaptic(d, n, t)) break;
+                if (hapticsLogged_ < 25) { hapticsLogged_++; char hx[40]; int o = 0; for (int i = 0; i < n && i < 14; i++) o += snprintf(hx + o, sizeof hx - o, "%02x", d[i]); LOGI("haptics: Steam sent %s -> %s%s strength %.2f, %d ms", hx, t.left ? "L" : "", t.right ? "R" : "", t.strength, t.ms); }
+                if (onHaptic) onHaptic(t);
+                break; }
             default: break;
         }
         return 0;
@@ -182,7 +193,7 @@ private:
         std::lock_guard<std::mutex> g(m_);
         if (lastSet_.empty()) { out.assign(64, 0); return true; }
         uint8_t cmd = lastSet_[0];
-        LOGI("deck: GET after cmd=%02x", cmd);
+        if (news_ || Log::I().DebugOn()) LOGI("deck: GET after cmd=%02x", cmd);
         out.assign(64, 0);
         if (cmd == 0x83) {
             auto a = HexBytes("832d010512000002000000000a2b12a96204b7617c67092e0000000ba00f00000d000000000c000000000e00000000");
@@ -201,7 +212,7 @@ private:
     DeckConfig cfg_;
     std::mutex m_;
     std::atomic<bool> claimed_{false};
-    std::vector<uint8_t> lastSet_;
+    std::vector<uint8_t> lastSet_; std::map<int, std::vector<uint8_t>> logged_; bool news_ = true; int hapticsLogged_ = 0;
     uint32_t packet_ = 0; uint64_t buttons_ = 0, lastLogged_ = 0;
     int16_t lpadX_ = 0, lpadY_ = 0, rpadX_ = 0, rpadY_ = 0, lsX_ = 0, lsY_ = 0, rsX_ = 0, rsY_ = 0;
     uint16_t ltrig_ = 0, rtrig_ = 0, lpress_ = 0, rpress_ = 0;
@@ -233,25 +244,6 @@ private:
         t.holdTouch = pulse;
         return t.dragging || pulse;
     }
-};
-
-// XInput polling (dynamically loaded, so a missing DLL never breaks the build or start-up)
-class XInputReader {
-public:
-    XInputReader() {
-        dll_ = LoadLibraryW(L"xinput1_4.dll"); if (!dll_) dll_ = LoadLibraryW(L"xinput9_1_0.dll");
-        if (dll_) { get_ = (PfnGet)GetProcAddress(dll_, "XInputGetState"); set_ = (PfnSet)GetProcAddress(dll_, "XInputSetState"); }
-    }
-    XInputSnapshot Read(int idx = 0) {
-        XInputSnapshot s; if (!get_) return s;
-        struct { DWORD packet; WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; } st{};
-        if (get_(idx, &st) != 0) return s;
-        s.ok = true; s.buttons = st.buttons; s.lt = st.lt; s.rt = st.rt; s.lx = st.lx; s.ly = st.ly; s.rx = st.rx; s.ry = st.ry; return s;
-    }
-    void Rumble(int idx, uint16_t left, uint16_t right) { if (!set_) return; struct { WORD l, r; } v{left, right}; set_(idx, &v); }
-private:
-    typedef DWORD (WINAPI* PfnGet)(DWORD, void*); typedef DWORD (WINAPI* PfnSet)(DWORD, void*);
-    HMODULE dll_ = nullptr; PfnGet get_ = nullptr; PfnSet set_ = nullptr;
 };
 
 } // namespace onepad

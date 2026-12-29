@@ -25,7 +25,7 @@ public:
         cfg_ = c;
         ReleaseAll();
         calibrating_ = !(c.gyro.biasValid[0] && c.gyro.biasValid[1]);
-        calSamples_ = 0;
+        ClearSamples();
     }
     Config GetConfig() { std::lock_guard<std::mutex> g(m_); return cfg_; }
     void SetEnabled(bool on) { std::lock_guard<std::mutex> g(m_); enabled_ = on; if (!on) ReleaseAll(); }
@@ -33,7 +33,13 @@ public:
     void SetGripsEnabled(bool on) { std::lock_guard<std::mutex> g(m_); if (gripsEnabled_ == on) return; gripsEnabled_ = on; if (!on) { if (gripLeftDown_) { GripAction(cfg_.gripLeft, false); gripLeftDown_ = false; } if (gripRightDown_) { GripAction(cfg_.gripRight, false); gripRightDown_ = false; } shift_ = false; gyroHold_ = false; } }
     bool ShiftHeld() { std::lock_guard<std::mutex> g(m_); return shift_; }
     bool GyroToggled() { std::lock_guard<std::mutex> g(m_); return gyroToggle_; }
-    void RequestCalibration() { std::lock_guard<std::mutex> g(m_); calibrating_ = true; calSamples_ = 0; calTries_ = 0; }
+    void RequestCalibration() { std::lock_guard<std::mutex> g(m_); calibrating_ = true; calTries_ = 0; ClearSamples(); }
+    // Back to what the sensors deliver by themselves, without any offset. Stays like that until the next calibration.
+    void ClearCalibration() {
+        { std::lock_guard<std::mutex> g(m_); calibrating_ = false; ClearSamples(); memset(cfg_.gyro.bias, 0, sizeof cfg_.gyro.bias); cfg_.gyro.biasValid[0] = cfg_.gyro.biasValid[1] = true; }
+        LOGI("gyro bias removed (stock)"); if (onBiasUpdated) onBiasUpdated();
+    }
+    bool CalibratedSteady() { std::lock_guard<std::mutex> g(m_); return calSteady_; }   // false: the device was moving, the result is a guess
     bool Calibrating() { std::lock_guard<std::mutex> g(m_); return calibrating_; }
     void GetBias(double out[2][3], bool valid[2]) { std::lock_guard<std::mutex> g(m_); memcpy(out, cfg_.gyro.bias, sizeof cfg_.gyro.bias); valid[0] = cfg_.gyro.biasValid[0]; valid[1] = cfg_.gyro.biasValid[1]; }
     bool DevicePresent() { return GetTickCount() - lastReportTick_ < 1500; }
@@ -49,6 +55,7 @@ public:
         std::lock_guard<std::mutex> g(m_);
         lastReportTick_ = GetTickCount();
         reports_++;
+        if (calibrating_) Calibrate(s);   // also while Steam has the pads
         if (!enabled_) return;
         if (gripsEnabled_) ProcessGrips(s.buttons3);
         PadMode effR = shift_ ? cfg_.right.shiftMode : cfg_.right.mode;
@@ -68,6 +75,7 @@ private:
     struct Pad {
         PadMode mode = PadMode::Off;
         bool touching = false; int x = 0, y = 0; DWORD t0 = 0; double dist = 0;
+        int x0 = 0, y0 = 0, away = 0; bool held = false;   // long press: how far from the first contact, already clicked
         double vx = 0, vy = 0; bool rolling = false;
         double fx = 0, fy = 0;              // fractional mouse accumulators
         double accX = 0, accY = 0;          // scroll accumulators
@@ -121,6 +129,7 @@ private:
         if (touching) {
             if (!p.touching) {
                 p.touching = true; p.x = rawX; p.y = rawY; p.t0 = GetTickCount(); p.dist = 0; p.vx = p.vy = 0; p.rolling = false;
+                p.x0 = rawX; p.y0 = rawY; p.away = 0; p.held = false;
                 p.accX = p.accY = 0;
                 // second touch right after a tap: a short one is a second click (double click), a held/moving one is a drag
                 p.secondTouch = p.mode == PadMode::Mouse && pc.tapDrag && pc.tap != TapAction::None && p.lastTapTick && p.t0 - p.lastTapTick <= (DWORD)std::max(450, pc.tapMs * 2);
@@ -128,6 +137,10 @@ private:
             } else {
                 int dx = rawX - p.x, dy = rawY - p.y; p.x = rawX; p.y = rawY;
                 double sp = std::sqrt((double)dx * dx + (double)dy * dy); p.dist += sp;
+                p.away = std::max(p.away, std::max(std::abs(rawX - p.x0), std::abs(rawY - p.y0)));   // not dist: that also adds up the sensor's trembling
+                if (p.mode == PadMode::Mouse && pc.hold != TapAction::None && !p.held && !p.secondTouch && p.away <= pc.tapDist && GetTickCount() - p.t0 >= (DWORD)pc.holdMs) {
+                    p.held = true; out_.Click(pc.hold == TapAction::Left ? 1 : pc.hold == TapAction::Right ? 2 : 3);
+                }
                 if (p.secondTouch && !p.dragging && (GetTickCount() - p.t0 > (DWORD)pc.tapMs || p.dist > pc.tapDist)) {
                     p.dragging = true;   // tap-then-hold -> drag from here on
                     out_.MouseButton(pc.tap == TapAction::Left ? 1 : pc.tap == TapAction::Right ? 2 : 3, true);
@@ -162,7 +175,7 @@ private:
                     out_.MouseButton(pc.tap == TapAction::Left ? 1 : pc.tap == TapAction::Right ? 2 : 3, false);
                 }
                 else if (p.mode == PadMode::DPad) { SetDpad(p, 0, &pc); }
-                else if (pc.tap != TapAction::None && held <= (DWORD)pc.tapMs && p.dist <= pc.tapDist && (p.mode == PadMode::Mouse)) {
+                else if (pc.tap != TapAction::None && !p.held && held <= (DWORD)pc.tapMs && p.dist <= pc.tapDist && (p.mode == PadMode::Mouse)) {
                     out_.Click(pc.tap == TapAction::Left ? 1 : pc.tap == TapAction::Right ? 2 : 3);   // 1st tap = click, 2nd quick tap = double click
                     p.lastTapTick = p.secondTouch ? 0 : GetTickCount(); p.secondTouch = false;
                 } else if (pc.friction > 0 && std::sqrt(p.vx * p.vx + p.vy * p.vy) >= pc.flickMin) {
@@ -194,6 +207,27 @@ private:
         if (r != gripRightDown_) { gripRightDown_ = r; GripAction(cfg_.gripRight, r); if (cfg_.debug) LOGD("grip right %s", r ? "down" : "up"); }
     }
 
+    // Average what both sensors read while the device lies still (2 s): that offset is subtracted, otherwise the gyro mouse drifts.
+    void Calibrate(const VendorState& s) {
+        double g[2][3]; s.Gyro(false, g[0]); s.Gyro(true, g[1]);
+        for (int side = 0; side < 2; side++) for (int i = 0; i < 3; i++) { calSum_[side][i] += g[side][i]; calSq_[side][i] += g[side][i] * g[side][i]; }
+        if (++calSamples_ < 250) return;
+        double worst = 0;
+        for (int side = 0; side < 2; side++) for (int i = 0; i < 3; i++) {
+            double mean = calSum_[side][i] / calSamples_, var = calSq_[side][i] / calSamples_ - mean * mean;
+            worst = std::max(worst, std::sqrt(std::max(0.0, var)));
+        }
+        calSteady_ = worst < 40.0;
+        if (calSteady_ || ++calTries_ >= 10) {
+            for (int side = 0; side < 2; side++) { for (int i = 0; i < 3; i++) cfg_.gyro.bias[side][i] = calSum_[side][i] / calSamples_; cfg_.gyro.biasValid[side] = true; }
+            calibrating_ = false;
+            LOGI("gyro bias calibrated: L(%.1f %.1f %.1f) R(%.1f %.1f %.1f) noise=%.1f", cfg_.gyro.bias[0][0], cfg_.gyro.bias[0][1], cfg_.gyro.bias[0][2], cfg_.gyro.bias[1][0], cfg_.gyro.bias[1][1], cfg_.gyro.bias[1][2], worst);
+            if (onBiasUpdated) onBiasUpdated();
+        } else LOGW("gyro calibration: device moving (noise %.1f), retrying", worst);
+        ClearSamples();
+    }
+    void ClearSamples() { calSamples_ = 0; memset(calSum_, 0, sizeof calSum_); memset(calSq_, 0, sizeof calSq_); }
+
     void ProcessGyro(const VendorState& s) {
         const GyroConfig& gc = cfg_.gyro;
         LARGE_INTEGER now; QueryPerformanceCounter(&now);
@@ -201,24 +235,6 @@ private:
         dt = std::min(0.05, std::max(0.002, dt));
         double g[2][3], a[3];
         s.Gyro(false, g[0]); s.Gyro(true, g[1]); s.Accel(gc.sideRight, a);
-        if (calibrating_) {
-            for (int side = 0; side < 2; side++) for (int i = 0; i < 3; i++) { calSum_[side][i] += g[side][i]; calSq_[side][i] += g[side][i] * g[side][i]; }
-            if (++calSamples_ >= 250) {
-                double worst = 0;
-                for (int side = 0; side < 2; side++) for (int i = 0; i < 3; i++) {
-                    double mean = calSum_[side][i] / calSamples_, var = calSq_[side][i] / calSamples_ - mean * mean;
-                    worst = std::max(worst, std::sqrt(std::max(0.0, var)));
-                }
-                bool ok = worst < 40.0 || ++calTries_ >= 10;
-                if (ok) {
-                    for (int side = 0; side < 2; side++) { for (int i = 0; i < 3; i++) cfg_.gyro.bias[side][i] = calSum_[side][i] / calSamples_; cfg_.gyro.biasValid[side] = true; }
-                    calibrating_ = false;
-                    LOGI("gyro bias calibrated: L(%.1f %.1f %.1f) R(%.1f %.1f %.1f) noise=%.1f", cfg_.gyro.bias[0][0], cfg_.gyro.bias[0][1], cfg_.gyro.bias[0][2], cfg_.gyro.bias[1][0], cfg_.gyro.bias[1][1], cfg_.gyro.bias[1][2], worst);
-                    if (onBiasUpdated) onBiasUpdated();
-                } else LOGW("gyro calibration: device moving (noise %.1f), retrying", worst);
-                calSamples_ = 0; memset(calSum_, 0, sizeof calSum_); memset(calSq_, 0, sizeof calSq_);
-            }
-        }
         if (gc.mode == GyroMode::Off) return;
         int side = gc.sideRight ? 1 : 0;
         bool active = false;
@@ -256,7 +272,7 @@ private:
     Pad right_, left_;
     bool shift_ = false, gyroHold_ = false, gyroToggle_ = false;
     bool gripLeftDown_ = false, gripRightDown_ = false;
-    bool calibrating_ = true; int calSamples_ = 0, calTries_ = 0; double calSum_[2][3] = {}, calSq_[2][3] = {};
+    bool calibrating_ = true, calSteady_ = false; int calSamples_ = 0, calTries_ = 0; double calSum_[2][3] = {}, calSq_[2][3] = {};
     double grav_[3] = {0, 0, 0}; bool gravInit_ = false; double gfx_ = 0, gfy_ = 0;
     LARGE_INTEGER qpf_{}, lastQpc_{};
     volatile DWORD lastReportTick_ = 0; uint32_t reports_ = 0;

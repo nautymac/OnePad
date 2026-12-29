@@ -2,6 +2,7 @@
 // Registered by onepad.exe itself on first run so the user never has to touch an installer script.
 #pragma once
 #include "common.h"
+#include "lang.h"
 #include <sddl.h>
 
 namespace onepad {
@@ -20,10 +21,10 @@ public:
         std::wstring dir(exe); dir = dir.substr(0, dir.find_last_of(L"\\/"));
         std::wstring sid = CurrentUserSid();
         if (sid.empty()) { LOGE("autostart: cannot resolve user SID"); return false; }
-        std::wstring xml =
+        std::wstring xml = std::wstring(
             L"<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n"
             L"<Task version=\"1.4\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\n"
-            L"  <RegistrationInfo><Description>abxylute 3D One 터치패드/백버튼/자이로 변환 + Steam Deck 컨트롤러 에뮬레이션 (OnePad)</Description></RegistrationInfo>\n"
+            L"  <RegistrationInfo><Description>") + Tr(L"abxylute 3D One 터치패드/백버튼/자이로 변환 + Steam Deck 컨트롤러 에뮬레이션 (OnePad)", L"abxylute 3D One trackpad/back button/gyro translation + Steam Deck controller emulation (OnePad)") + L"</Description></RegistrationInfo>\n"
             L"  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + sid + L"</UserId><Delay>PT8S</Delay></LogonTrigger></Triggers>\n"
             L"  <Principals><Principal id=\"Author\"><UserId>" + sid + L"</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\n"
             L"  <Settings>\n"

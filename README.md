@@ -42,14 +42,23 @@ Steam 밖(데스크톱, 일반 프로그램)에서는 터치패드가 마우스,
 | 트랙패드 **탭 = 트랙패드 클릭**, 두 번 탭 = 더블클릭 (Steam 안팎 모두) | ✅ |
 | 데스크톱·비Steam 프로그램: 오른쪽 패드 = 마우스 포인터, 왼쪽 패드 = 스크롤 휠, 탭 = 왼쪽 클릭. 민감도·스크롤 속도·축 반전 설정 | ✅ |
 | 데스크톱: 왼쪽 백버튼 = 왼쪽 클릭, 오른쪽 백버튼 = 오른쪽 클릭 (키 조합, 모드 전환, 자이로 홀드로 바꿀 수 있음) | ✅ |
+| 선택: OnePad의 마우스/스크롤 대신 **Steam 데스크톱 레이아웃을 데스크톱 전체에서 사용** (트레이 → "데스크톱에서도 Steam 데스크톱 레이아웃 사용", 기본 꺼짐, [설정](#설정) 참고) | ✅ |
 | **실제 Xbox 패드를 Steam에서만 숨김**(HidHide 역방향 모드, 기본): Steam은 Steam Deck 컨트롤러 하나만 보고, 그 밖의 모든 게임·에뮬레이터·프로그램은 실제 Xbox 패드를 **직접** 읽음 → 앱별 설정 없이 입력 지연 최소. Steam이 실제 패드를 2P로 잡아 입력이 겹치는 일도 없음 | ✅ |
-| **Steam 게임 실행 중 자동 전환**: Steam(비Steam 항목 포함)으로 게임을 띄우면 그 동안만 실제 패드를 모든 앱에서 숨겨 게임이 Steam Input 가상 패드 하나만 보게 함(입력이 두 곳에서 들어가는 문제 방지). 게임이 끝나면 몇 초 안에 직접 읽기 상태로 복귀 | ✅ |
+| **Steam 게임·Big Picture 중 자동 전환**: Steam(비Steam 항목 포함)으로 게임을 띄우거나 Big Picture가 앞에 있으면 그 동안만 실제 패드를 모든 앱에서 숨겨 게임이 Steam Input 가상 패드 하나만 보게 함(입력이 두 곳에서 들어가는 문제 방지). 게임이나 Big Picture가 끝나면 몇 초 안에 직접 읽기 상태로 복귀 | ✅ |
 | 숨김 모드 선택(`[hidhide] mode`): `inverse`(기본, 위) / `always`(모든 앱에서 숨김, Steam 게임은 Steam Input 가상 패드만 보임; 예외 앱은 `direct_apps`) / `auto` / `never` | ✅ |
 | 패드별 펌웨어 진동(햅틱) 켜기/끄기, 펌웨어 백버튼 매핑 해제·종료 시 원복 | ✅ |
-| 자이로 → 마우스 (데스크톱, 선택) | ✅ |
+| 자이로 마우스: 데스크톱에서 자이로로 포인터 이동 (선택). 포인터가 흐르면 기기를 내려놓고 트레이 → 자이로 마우스 → 보정. Steam 자이로와는 별개이며, Steam 자이로는 Steam에서 설정하고 이 설정의 영향을 받지 않음 | ✅ |
+| 왼쪽/오른쪽 컨트롤러의 배터리 잔량을 트레이 메뉴와 툴팁에 표시 | ✅ |
 | 로그온 자동 시작, 트레이 아이콘, 컨트롤러가 없으면 아무것도 하지 않음, 종료 시 펌웨어·장치 원복 | ✅ |
+| **스틱 조명 색상을 Windows 동적 조명으로 제어** (설정 → 개인 설정 → 동적 조명 → "3D One Controllers"). 처음에는 원래 색 그대로이며, 움직이는 효과(숨쉬기, 무지개, 웨이브, 휠)는 컨트롤러에 내장된 비슷한 효과로 표시. 트레이 → 조명 → "기본 색상 복원"으로 원래 색 복원, 같은 메뉴에서 끌 수 있음 | ✅ |
+| **Steam 트랙패드 햅틱**(틱, 클릭)을 컨트롤러 진동으로 전달 (트레이 → 햅틱) | ✅ |
+| 마우스 모드의 오른쪽 패드: 길게 누르기 = 오른쪽 클릭 (트레이 → 오른쪽 패드) | ✅ |
+| **시스템 버튼 정리** (트레이 → 시스템 버튼): abxylute 버튼이 3D Zone이나 Xbox Game Bar를 여는 것, 설정 버튼이 사이드바를 여는 것을 각각 끌 수 있음. 제조사 서비스는 OnePad가 실행되는 동안만 멈춤. 사이드바를 끄면 백그라운드에만 있는 제조사 설정 앱도 닫으므로 전원 연결 시 실행 모드 자동 전환도 하지 않음. 성능 오버레이가 화면에 있으면 앱은 그대로 두고 사이드바만 숨김. 같은 메뉴에서 Steam에서의 두 버튼을 서로 바꿀 수 있음(설정 = Steam 버튼, abxylute = ...), Steam Deck과 같은 위치 | ✅ |
+| AstraDepth3D의 녹색/주황색 점을 눈 위치가 맞지 않을 때만 표시(기본값), 항상 표시 또는 숨김 (트레이 → 3D 표시 점) | ✅ |
 | Azahar(3DS 에뮬레이터) 교착 우회 실행기 + Steam 라이브러리 등록 | ✅ |
-| 3D One 단축키(선택, AutoHotkey v2 자동 설치): ① AstraDepth3D가 Ctrl+F4를 전역 종료 단축키로 잡아 두는데 geo-11 같은 3D 픽스 도구의 단축키와 겹치면 게임 중 앱이 꺼지므로 Ctrl+F4를 먼저 선점해 차단 ② 다국어 키보드 사용자가 입력 언어 전환(한/영 등)을 오른쪽 Alt 한 키로 하도록 변환 | ✅ |
+| 같은 문제가 있는 다른 SDL 프로그램용 실행기 `sdl-launch.exe` ([설정](#설정) 참고) | ✅ |
+| 선택: 가상 Steam Deck 컨트롤러를 Steam 실행 중에만 연결 (트레이 → "Steam 실행 중에만 연결", 기본 꺼짐). Steam 밖의 게임이 컨트롤러를 두 개로 보지 않음 | ✅ |
+| 3D One 단축키(선택, AutoHotkey v2 자동 설치): ① **Ctrl+F4 차단**: AstraDepth3D가 Ctrl+F4를 전역 종료 단축키로 잡아 두는데 geo-11 같은 3D 픽스 도구의 단축키와 겹치면 게임 중 앱이 꺼지므로 Ctrl+F4를 먼저 선점해 차단(다른 프로그램도 이 키를 받지 못하므로, geo-11에서 이 키를 쓰는 기능은 `d3dxdm.ini`에서 다른 키로 바꿀 것) ② **Alt 키 변경**(한국어 설치에서는 기본 켜짐): 오른쪽 Alt = 한/영 전환, 왼쪽 Alt+Shift = Alt+Tab (`%LOCALAPPDATA%\3D-One-Hotkeys\hotkeys.ini`의 `alt_keys=1`) | ✅ |
 | L5 / R5 백버튼 | ✖ 하드웨어에 없음 |
 | 트랙패드 물리 클릭·압력 클릭 | ✖ 탭으로 대체 |
 | Steam 없이 Steam Deck 기능(Steam의 트랙볼·자이로 조준) | ✖ Steam Input이 필요 |
@@ -77,14 +86,17 @@ Steam 밖(데스크톱, 일반 프로그램)에서는 터치패드가 마우스,
 
 - `onepad.exe` 안에 USB/IP 장치 서버가 있고, usbip-win2(서명된 드라이버)가 그것을 로컬 USB 장치로 꽂습니다. Steam은 이 장치를 Steam Deck(Neptune)으로 인식해 점유하고 설정을 보냅니다.
 - 라우팅은 앞 창으로 결정합니다. Steam 게임(오버레이가 붙은 프로세스)이나 Steam 클라이언트 창이면 Steam, 아니면 OnePad가 처리합니다.
-- HidHide는 OnePad만 화이트리스트에 넣고 실제 Xbox 패드 노드를 숨깁니다. Steam이 (재)시작하는 순간 이미 숨겨져 있어야 하므로 컨트롤러가 꽂혀 있는 한 항상 숨깁니다.
+- HidHide는 실제 Xbox 패드 노드를 숨깁니다. 평소에는 Steam에서만, Steam 게임이 실행 중이거나 Big Picture가 앞에 있는 동안에는 OnePad를 뺀 모든 앱에서 숨깁니다(끝나고 몇 초 뒤 다른 앱이 다시 패드를 읽을 수 있음). Steam은 실제 패드가 보이면 1초 안에 잡고 놓지 않으므로 Steam에게는 한순간도 보이지 않아야 합니다. Steam에 컨트롤러가 두 개로 보이면 Steam을 한 번 재시작하세요.
 - 펌웨어 제어(터치패드 모드, 햅틱, 백버튼 매핑)는 기기에 들어 있는 벤더 SDK(`sapjoyapis.dll`, Gear 설정 앱의 것)를 그대로 호출합니다.
 
 ### 설정
 
 `%LOCALAPPDATA%\OnePad\onepad.ini`. 자주 쓰는 항목(패드 모드, 민감도, 스크롤 속도, 햅틱, 자이로, Deck 에뮬 켜기/끄기)은 트레이 메뉴에서 바꿀 수 있습니다.
+- 언어: 트레이 → **Language / 언어**(자동 / English / 한국어). ini에서는 `[general] language=auto | en | ko`. `auto`는 Windows 표시 언어를 따르며(한국어면 한국어, 그 밖은 영어), `onepad.ini`의 주석도 같은 언어로 바뀝니다.
 - 기본 `[hidhide] mode=inverse`에서는 Steam을 거치지 않는 모든 프로그램이 실제 패드를 직접 읽으므로 따로 등록할 것이 없습니다. 지연이 중요한 에뮬레이터(Ryujinx 등)는 **Steam 밖에서 바로가기로 실행**하면 가장 빠릅니다. Steam에서 띄우면 Steam Input의 가상 패드를 거치므로 지연이 조금 늘고, 그래도 Steam에서 띄우고 싶다면 그 게임의 Steam 입력을 끄세요(라이브러리 → 게임 → 관리 → 컨트롤러 설정).
-- `mode=always`(모든 앱에서 숨김)를 쓸 때만 `direct_apps=D:\Ryujinx\Ryujinx.exe`처럼 예외 앱을 적습니다(여러 개는 `;`, OnePad 재시작 필요).
+- **Steam 데스크톱 레이아웃**: 기본적으로 데스크톱은 OnePad가 처리하고 Steam은 Steam 창과 게임에서만 컨트롤러를 받으므로, Steam → 설정 → 컨트롤러 → 데스크톱 레이아웃은 다른 곳에서 동작하지 않습니다. 트레이 → "데스크톱에서도 Steam 데스크톱 레이아웃 사용"(`[deck] pads_to_steam=always`, `buttons_to_steam=always`)을 켜면 Steam이 실행 중인 동안 어디서나 그 레이아웃을 씁니다. 이때 입력이 두 번 들어가지 않도록 실제 패드를 모든 앱에서 숨기므로, Steam 밖에서 띄운 게임은 게임패드 대신 데스크톱 레이아웃을 받습니다. 그런 게임은 Steam에 추가하거나 `direct_apps`에 적으세요. Steam이 조작할 수 없는 관리자 권한 창 앞에서는 OnePad의 마우스가 대신 동작합니다.
+- **시작할 때 멈추는 에뮬레이터/게임** (창 없이 프로세스만 남음, SDL이 가상 Deck을 열 때 생기는 교착): `C:\Program Files\OnePad\bin\sdl-launch.exe`로 실행합니다. 프로그램의 .exe를 이 파일 위에 끌어다 놓거나, Steam → 게임 → 속성 → 시작 옵션에 `"C:\Program Files\OnePad\bin\sdl-launch.exe" %command%`를 넣으세요.
+- `mode=always`(모든 앱에서 숨김)나 Steam 데스크톱 레이아웃을 쓸 때만 `direct_apps=D:\Ryujinx\Ryujinx.exe`처럼 예외 앱을 적습니다(여러 개는 `;`, OnePad 재시작 필요).
 전체 키 설명은 [docs/설계-설정.md](docs/설계-설정.md), 재설치 절차와 함정 모음은 [docs/재설치-가이드.md](docs/재설치-가이드.md)에 있습니다.
 
 ### 변경 내역
@@ -150,14 +162,23 @@ Outside Steam (desktop, ordinary programs) the trackpads act as a mouse and the 
 | Trackpad **tap = trackpad click**, double tap = double click (inside and outside Steam) | ✅ |
 | Desktop / non-Steam apps: right pad = mouse pointer, left pad = scroll wheel, tap = left click; sensitivity, scroll speed and axis flip are configurable | ✅ |
 | Desktop: left grip = left click, right grip = right click (configurable: key combos, mode shift, gyro hold) | ✅ |
+| Optional: **Steam's own desktop layout on the whole desktop** instead of OnePad's mouse/scroll (tray → "Use Steam's desktop layout on the whole desktop", off by default, see [Configuration](#configuration)) | ✅ |
 | **Real Xbox pad hidden from Steam only** (HidHide inverse mode, default): Steam sees exactly one Steam Deck controller, while every other game, emulator and program reads the real Xbox pad **directly** → lowest input latency with nothing to configure per app, and Steam can never adopt the real pad as player 2 | ✅ |
-| **Automatic switch while a Steam game runs**: when a game (including a non-Steam shortcut) is launched through Steam, the real pad is hidden from every app for the duration so the game sees only Steam Input's virtual pad (no double input); a few seconds after the game exits the direct-read state returns | ✅ |
+| **Automatic switch while a Steam game runs or Big Picture is in front**: when a game (including a non-Steam shortcut) is launched through Steam, or Big Picture is open in front, the real pad is hidden from every app for the duration so the game sees only Steam Input's virtual pad (no double input); a few seconds after the game or Big Picture is closed the direct-read state returns | ✅ |
 | Hiding mode (`[hidhide] mode`): `inverse` (default, above) / `always` (hidden from every app; Steam games see only Steam Input's virtual pad; exceptions via `direct_apps`) / `auto` / `never` | ✅ |
 | Per-pad firmware haptics on/off; firmware grip mapping unmapped while running and restored on exit | ✅ |
-| Gyro → mouse on the desktop (optional) | ✅ |
+| Gyro mouse: the gyro moves the pointer on the desktop (optional). If the pointer drifts: put the device down, tray → Gyro Mouse → Calibrate. This is not Steam's gyro, which is set up in Steam and not affected by these settings | ✅ |
+| Battery level of the left and the right controller half in the tray menu and tooltip | ✅ |
 | Starts at logon, tray icon, does nothing when the controller is absent, restores firmware and device nodes on exit | ✅ |
+| **Colour of the stick lights set by Windows Dynamic Lighting** (Settings → Personalization → Dynamic Lighting → "3D One Controllers"). They keep their own colour until you choose another; breathing, rainbow, wave and wheel are shown with the controller's own version of the effect. Tray → Lights → "Restore default colour" brings the original back; the same menu switches it off | ✅ |
+| **Steam's trackpad haptics** (ticks and clicks) passed on to the controller's vibration (tray → Haptics) | ✅ |
+| Right pad in mouse mode: long press = right click (tray → Right pad) | ✅ |
+| **System buttons** (tray → System Buttons): the abxylute button can be kept from opening 3D Zone or the Xbox Game Bar, the settings button from opening the sidebar. The maker's service is paused only while OnePad runs. With the sidebar off, the maker's settings app is also closed when it only sits in the background, so it cannot switch the power mode when you plug in; with its performance overlay on screen it is left running and only the sidebar is hidden. In the same menu the two buttons can swap places in Steam (settings = Steam button, abxylute = ...), as on a Steam Deck | ✅ |
+| AstraDepth3D's green/orange dot only while your eyes are out of position (default), always, or never (tray → 3D Indicator Dot) | ✅ |
 | Deadlock-free launcher for Azahar (3DS emulator) and registration in the Steam library | ✅ |
-| Optional 3D One hotkeys (installs AutoHotkey v2 automatically): ① AstraDepth3D registers Ctrl+F4 as its global quit hotkey, which collides with hotkeys of 3D-fix tools such as geo-11 and kills the app mid-game, so Ctrl+F4 is pre-empted and blocked ② for multilingual keyboards, Right Alt becomes the input-language toggle (Korean/English etc.) | ✅ |
+| `sdl-launch.exe`: the same launcher for any other SDL program with that problem (see [Configuration](#configuration)) | ✅ |
+| Optional: virtual Steam Deck controller connected only while Steam runs (tray → "Connect only while Steam is running", off by default), so games outside Steam do not see two controllers | ✅ |
+| Optional 3D One hotkeys (installs AutoHotkey v2 automatically): ① **Ctrl+F4 guard**: AstraDepth3D registers Ctrl+F4 as its global quit hotkey, which collides with hotkeys of 3D-fix tools such as geo-11 and kills the app mid-game, so Ctrl+F4 is pre-empted and blocked (no program receives it any more; give a geo-11 function on that key another one in `d3dxdm.ini`) ② **Alt key changes**, off by default: Right Alt = Korean/English input toggle, Left Alt+Shift = Alt+Tab (`alt_keys=1` in `%LOCALAPPDATA%\3D-One-Hotkeys\hotkeys.ini`) | ✅ |
 | L5 / R5 grips | ✖ not present on the hardware |
 | Physical or pressure trackpad click | ✖ replaced by tap |
 | Steam Deck features without Steam (Steam's trackball / gyro aim) | ✖ needs Steam Input itself |
@@ -185,14 +206,17 @@ Requirements: Windows 11, abxylute 3D One (controller VID 2993 / PID 0012), Stea
 
 - `onepad.exe` contains a USB/IP device server; usbip-win2 (signed driver) attaches it as a local USB device. Steam recognizes it as a Steam Deck (Neptune), claims it and sends its settings.
 - Routing is decided by the foreground window: a Steam game (a process with the Steam overlay) or the Steam client → Steam; anything else → OnePad.
-- HidHide whitelists only OnePad and hides the real Xbox pad's device nodes. Steam adopts the real pad within a second of starting and never lets go, so the pad stays hidden whenever the controller is connected.
+- HidHide hides the real Xbox pad's device nodes: normally from Steam only, and from every app but OnePad while a Steam game runs or Big Picture is in front (a few seconds after that ends, other apps can read the pad again). Steam adopts the real pad within a second of seeing it and never lets go, so it must stay hidden from Steam at every moment. If Steam ever lists two controllers, restart Steam once.
 - Firmware control (trackpad mode, haptics, grip mapping) goes through the vendor SDK that ships on the device (`sapjoyapis.dll` from the Gear settings app).
 
 ### Configuration
 
 `%LOCALAPPDATA%\OnePad\onepad.ini`. The tray menu covers the common options (pad modes, sensitivity, scroll speed, haptics, gyro, Deck emulation on/off).
+- Language: tray → **Language / 언어** (auto / English / 한국어), or `[general] language=auto | en | ko` in the ini. `auto` follows the Windows display language (Korean → Korean, anything else → English). The comments in `onepad.ini` switch with it, so the file documents every key in your language.
 - With the default `[hidhide] mode=inverse` every program outside Steam reads the real pad directly, so nothing needs registering. Latency-sensitive emulators (Ryujinx etc.) are fastest when **launched outside Steam** from their own shortcut. Launching them from Steam routes input through Steam Input's virtual pad (a little slower); if you still want that, disable Steam Input for that game (library → game → Manage → Controller settings).
-- Only with `mode=always` (hidden from every app) do you list exceptions as `direct_apps=D:\Ryujinx\Ryujinx.exe` (separate several with `;`, restart OnePad).
+- **Steam's desktop layout**: by default OnePad drives the desktop and Steam gets the controller only in Steam's own windows and games, so the layout from Steam → Settings → Controller → Desktop Layout does nothing elsewhere. Tick tray → "Use Steam's desktop layout on the whole desktop" (`[deck] pads_to_steam=always`, `buttons_to_steam=always`) to use it everywhere while Steam runs. Then the real pad is hidden from every app so nothing reacts twice, which means a game started outside Steam gets the desktop layout instead of a gamepad: add it to Steam, or list it in `direct_apps`. In front of windows running as administrator, which Steam cannot control, OnePad's mouse takes over.
+- **Emulators or games that hang at start** (a process without a window; SDL deadlocks when it opens the virtual Deck): start them through `C:\Program Files\OnePad\bin\sdl-launch.exe`. Drop the program's .exe onto it, or put `"C:\Program Files\OnePad\bin\sdl-launch.exe" %command%` into Steam → game → Properties → Launch Options.
+- Only with `mode=always` (hidden from every app) or Steam's desktop layout do you list exceptions as `direct_apps=D:\Ryujinx\Ryujinx.exe` (separate several with `;`, restart OnePad).
 Full key reference (Korean): [docs/설계-설정.md](docs/설계-설정.md). Reinstall guide and pitfalls (Korean): [docs/재설치-가이드.md](docs/재설치-가이드.md).
 
 ### Changelog

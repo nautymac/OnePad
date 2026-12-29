@@ -9,6 +9,20 @@
 ;  AstraDepth3D 용과 한/영 용을 한 파일로 합쳐 아이콘을 1개로 유지한다.
 ; ============================================================================
 
+; ------------------------------------------------- [Alt keys / 한/영 전환] (optional)
+;  hotkeys.ini next to this script: [hotkeys] alt_keys=1 turns these on (default off; the installer asks).
+;    Right Alt           = 한/영 (Korean/English input toggle, vk15)
+;    Left Alt + Shift    = Alt+Tab
+;  RAlt 를 한/영(vk15)으로 변환. 관리자 권한 앱(관리자 VS Code 등)과 Moonlight/Artemis 스트리밍에서도
+;  동작한다. 한/영키 스캔코드는 Moonlight 프로토콜을 통과하지 못하지만, RAlt 는 평범한 키라서
+;  호스트까지 전달된 뒤 여기서 변환된다.
+;  꺼져 있으면 Alt 키에 아무 핫키도 만들지 않는다(다른 언어 키보드의 AltGr 가 그대로 동작).
+if IniRead(A_ScriptDir "\hotkeys.ini", "hotkeys", "alt_keys", "0") = "1" {
+    Hotkey "RAlt", (*) => Send("{vk15}")
+    Hotkey "LAlt & Shift", (*) => Send("{Alt down}{Tab}")
+    Hotkey "LAlt up", (*) => Send("{Alt up}")
+}
+
 ; --------------------------------------------------------- [AstraDepth3D]
 ; ============================================================================
 ;  AstraDepth3D 단축키 보정 스크립트
@@ -140,16 +154,4 @@ SetTimer UpdateAstraRunning, 1000
 #HotIf
 */
 
-; ----------------------------------------------------------- [한/영 전환]
-;  RAlt 를 한/영(vk15)으로 변환.
-;  관리자 권한 앱(관리자 VS Code 등)과 Moonlight/Artemis 스트리밍에서도
-;  동작한다. 한/영키 스캔코드는 Moonlight 프로토콜을 통과하지 못하지만,
-;  RAlt 는 평범한 키라서 호스트까지 전달된 뒤 여기서 변환된다.
-
-RAlt::Send "{vk15}"
-
-; Alt + Shift 로 Alt + Tab
-LAlt & Shift::Send "{Alt down}{Tab}"
-
-LAlt up::Send "{Alt up}"
 

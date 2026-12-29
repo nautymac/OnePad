@@ -1,6 +1,7 @@
 // OnePad - binding to the vendor sapjoyapis.dll (Sapientia joystick SDK shipped with the Gear/Prd apps)
 #pragma once
 #include "common.h"
+#include "lightbackup.h"
 #include <atomic>
 #include <functional>
 
@@ -55,6 +56,7 @@ public:
         OP_FN(fnGetKeyMap_, "SAPJoyDevice_GetGamepadKeyMappingV1"); OP_FN(fnSetKeyMap_, "SAPJoyDevice_SetGamepadKeyMappingV1");
         OP_FN(fnGetVersion_, "SAPJoyDevice_GetVersion");
 #undef OP_FN
+        fnGetLight_ = (PfnIdPtr)GetProcAddress(dll_, "SAPJoyDevice_GetLightEffectParam"); fnSetLight_ = (PfnIdPtr)GetProcAddress(dll_, "SAPJoyDevice_SetLightEffectParam"); fnPulse_ = (PfnIdByte)GetProcAddress(dll_, "SAPJoyDevice_VibrateForTest");   // optional
         return true;
     }
     bool Create(StateFn onState, DeviceFn onDevice) {
@@ -79,11 +81,28 @@ public:
     int SetTouchpadMode(uint8_t side, uint8_t mode) { int r = CallB(fnSetTpMode_, side, mode); LOGI("SetTouchpadMode side=%u mode=%u -> %d", side, mode, r); return r; }
     int GetTouchpadStatus(uint8_t side, uint8_t& status) { return Call(fnGetTpStatus_, side, &status); }
     int SetTouchpadStatus(uint8_t side, bool on) { int r = CallB(fnSetTpStatus_, side, on ? 2 : 1); LOGI("SetTouchpadStatus side=%u on=%d -> %d", side, on ? 1 : 0, r); return r; }
-    int GetKeyMap(uint8_t side, uint8_t src, uint8_t& dst) { void* d = dev_.load(); if (!d) return -10; return fnGetKeyMap_(d, side, src, &dst); }
-    int SetKeyMap(uint8_t side, uint8_t src, uint8_t dst) { void* d = dev_.load(); if (!d) return -10; int r = fnSetKeyMap_(d, side, src, dst); LOGI("SetKeyMap side=%u %u->%u -> %d", side, src, dst, r); return r; }
+    int GetKeyMap(uint8_t side, uint8_t src, uint8_t& dst) { void* d = dev_.load(); if (!d) return -10; std::lock_guard<std::mutex> g(io_); return fnGetKeyMap_(d, side, src, &dst); }
+    int SetKeyMap(uint8_t side, uint8_t src, uint8_t dst) { void* d = dev_.load(); if (!d) return -10; std::lock_guard<std::mutex> g(io_); int r = fnSetKeyMap_(d, side, src, dst); LOGI("SetKeyMap side=%u %u->%u -> %d", side, src, dst, r); return r; }
+    // The light around one stick. The firmware refuses the SDK's Get/SetLightColor; this record is what the maker's own settings app uses for the brightness.
+    bool GetLight(uint8_t side, LightEffect& e) {
+        void* d = dev_.load(); if (!d || !fnGetLight_ || !fnSetLight_) return false;
+        std::lock_guard<std::mutex> g(io_); int r = fnGetLight_(d, side, &e);
+        LOGI("GetLightEffectParam side=%u -> %d effect=%u rgb=%02x%02x%02x brightness=%d speed=%d profile=%u", side, r, e.effect, e.color.r, e.color.g, e.color.b, e.brightness, e.speed, e.profile);
+        return r >= 0;
+    }
+    int SetLight(uint8_t side, LightEffect e) {
+        void* d = dev_.load(); if (!d || !fnSetLight_) return -10;
+        std::lock_guard<std::mutex> g(io_); int r = fnSetLight_(d, side, &e);
+        LOGI("SetLightEffectParam side=%u effect=%u rgb=%02x%02x%02x brightness=%d -> %d", side, e.effect, e.color.r, e.color.g, e.color.b, e.brightness, r); return r;
+    }
+    int Pulse(uint8_t side) {   // a short tick on one side; the value makes no difference that can be felt
+        void* d = dev_.load(); if (!d || !fnPulse_) return -10;
+        std::lock_guard<std::mutex> g(io_); return fnPulse_(d, side, 1);
+    }
     std::string Version(uint8_t side) {
         struct V { uint8_t e[3], p[3]; uint32_t fw; uint8_t h[3]; } __attribute__((packed)) v{};
         void* d = dev_.load(); if (!d) return "?";
+        std::lock_guard<std::mutex> g(io_);
         if (fnGetVersion_(d, side, &v) < 0) return "?";
         char b[64]; snprintf(b, sizeof b, "%u.%u.%u.%u", v.fw & 0xFF, (v.fw >> 8) & 0xFF, (v.fw >> 16) & 0xFF, v.fw >> 24); return b;
     }
@@ -99,8 +118,8 @@ private:
     typedef int (__stdcall* PfnIdBytePtr)(void*, uint8_t, uint8_t, void*);
     typedef int (__stdcall* PfnIdByteByte)(void*, uint8_t, uint8_t, uint8_t);
 
-    int Call(PfnIdPtr f, uint8_t side, void* out) { void* d = dev_.load(); if (!d) return -10; return f(d, side, out); }
-    int CallB(PfnIdByte f, uint8_t side, uint8_t v) { void* d = dev_.load(); if (!d) return -10; return f(d, side, v); }
+    int Call(PfnIdPtr f, uint8_t side, void* out) { void* d = dev_.load(); if (!d) return -10; std::lock_guard<std::mutex> g(io_); return f(d, side, out); }
+    int CallB(PfnIdByte f, uint8_t side, uint8_t v) { void* d = dev_.load(); if (!d) return -10; std::lock_guard<std::mutex> g(io_); return f(d, side, v); }
 
     static void __stdcall CbFirmware(void*, uint32_t, int, void*) {}
     static void __stdcall CbDevice(void* dev, int status, uint8_t id, void* ctx) {
@@ -120,6 +139,8 @@ private:
     PfnCreate fnCreate_ = nullptr; PfnRelease fnRelease_ = nullptr;
     PfnIdPtr fnGetTpMode_ = nullptr, fnGetTpStatus_ = nullptr, fnGetVersion_ = nullptr;
     PfnIdByte fnSetTpMode_ = nullptr, fnSetTpStatus_ = nullptr;
+    std::mutex io_;   // the lights are written from a thread of their own
+    PfnIdPtr fnGetLight_ = nullptr, fnSetLight_ = nullptr; PfnIdByte fnPulse_ = nullptr;
     PfnIdBytePtr fnGetKeyMap_ = nullptr; PfnIdByteByte fnSetKeyMap_ = nullptr;
 };
 

@@ -7,6 +7,9 @@
 //   probe keymap L|R <src> <dst>    SAPJoyGamepadKey ids (M1=28, M2=32, L3=3, R3=8 ...)
 //   probe devmode L|R 0|1           0=gamepad(xinput) 1=kb/mouse(dinput)
 //   probe call <name> L|R [byte]    generic: Get* -> prints 16-byte out buffer, Set* -> sends byte
+//   probe light L|R [RRGGBB [effect [brightness [speed]]]]   show the stick light of one half; with a colour: save the original settings (once), then set it
+//   probe leds L|R RRGGBB ...      try to set every light by itself (up to 8 colours), only after the original settings were saved
+//   probe light L|R same|reset      write back what is set now | put the original settings back
 //   probe dump <seconds>            print decoded vendor reports as they change
 #include <windows.h>
 #include <cfgmgr32.h>
@@ -17,6 +20,7 @@
 #include <string>
 #include <vector>
 #include <atomic>
+#include "../src/lightbackup.h"
 
 #pragma pack(push, 8)
 struct SAPJOY_ATTRIBUTES {
@@ -131,6 +135,38 @@ static void Info() {
     }
 }
 
+static int Light(const char* side, int argc, char** argv) {   // argv: same | reset | RRGGBB [effect [brightness]]
+    void* d = g_dev.load(); onepad::LightEffect e, saved; bool right = SideId(side) == 4;
+    auto get = Fn<PFN_DevIdPtr>("SAPJoyDevice_GetLightEffectParam"), set = Fn<PFN_DevIdPtr>("SAPJoyDevice_SetLightEffectParam"); if (!get || !set) return 1;
+    auto text = [](const onepad::LightEffect& x) { char b[96]; snprintf(b, sizeof b, "rgb=%02X%02X%02X effect=%u brightness=%d speed=%d profile=%u", x.color.r, x.color.g, x.color.b, x.effect, x.brightness, x.speed, x.profile); return std::string(b); };
+    auto read = [&](const char* what) { int st = get(d, SideId(side), &e); printf("%s(%s) -> %s %s\n", what, side, StatusName(st), text(e).c_str()); return st >= 0; };
+    bool readable = read("GetLight"), reset = argc && !strcmp(argv[0], "reset");
+    if (!argc) return 0;
+    if (!reset && (!readable || !onepad::KeepLightBackup(right, e))) { printf("Light(%s): original settings not saved, nothing changed\n", side); return 1; }   // never change what cannot be put back
+    if (!onepad::LoadLightBackup(right, saved)) { printf("Light(%s): no saved settings\n", side); return 1; }
+    printf("SavedLight(%s): %s\n", side, text(saved).c_str());
+    onepad::LightEffect want = e;
+    if (reset) want = saved;
+    else if (strcmp(argv[0], "same")) {
+        unsigned v = strtoul(argv[0], nullptr, 16); want.color = onepad::Rgb{(uint8_t)(v >> 16), (uint8_t)(v >> 8), (uint8_t)v};
+        if (argc > 1) want.effect = (uint8_t)atoi(argv[1]);
+        if (argc > 2) want.brightness = (int8_t)atoi(argv[2]);
+        if (argc > 3) want.speed = (int8_t)atoi(argv[3]);
+    }
+    bool ok = false;
+    for (int t = 0; t < 3 && !ok; t++) { printf("SetLight(%s, %s) -> %s\n", side, text(want).c_str(), StatusName(set(d, SideId(side), &want))); Sleep(100); ok = read("ReadbackLight") && e == want; }
+    printf("Light(%s): %s\n", side, ok ? "OK" : "NOT CONFIRMED"); return ok ? 0 : 1;
+}
+
+static int Leds(const char* side, int argc, char** argv) {
+    void* d = g_dev.load(); onepad::LightEffect e; uint8_t c[24] = {}; int n = argc < 8 ? argc : 8;
+    typedef int (__stdcall *PFN_SetColors)(void*, uint8_t, uint8_t, const uint8_t*);
+    auto get = Fn<PFN_DevIdPtr>("SAPJoyDevice_GetLightEffectParam"); auto set = Fn<PFN_SetColors>("SAPJoyDevice_SetLightColor"); if (!get || !set) return 1;
+    if (get(d, SideId(side), &e) < 0 || !onepad::KeepLightBackup(SideId(side) == 4, e)) { printf("Leds(%s): original settings not saved, nothing changed\n", side); return 1; }
+    for (int i = 0; i < n; i++) { unsigned v = strtoul(argv[i], nullptr, 16); c[3 * i] = (uint8_t)(v >> 16); c[3 * i + 1] = (uint8_t)(v >> 8); c[3 * i + 2] = (uint8_t)v; }
+    int st = set(d, SideId(side), (uint8_t)n, c); printf("Leds(%s, %d colours) -> %s\n", side, n, StatusName(st)); return st < 0;
+}
+
 static int16_t BE16(const uint8_t* p) { return (int16_t)((p[0] << 8) | p[1]); }
 
 static void Dump(int seconds) {
@@ -240,7 +276,7 @@ static void Learn() {
 int main(int argc, char** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc >= 2 && std::string(argv[1]) == "learn") { Learn(); return 0; }
-    if (argc < 2) { printf("usage: info | tpmode L|R n | tpstatus L|R on|off | keymap L|R src dst | devmode L|R n | call Name L|R [byte] | dump secs\n"); return 1; }
+    if (argc < 2) { printf("usage: info | tpmode L|R n | tpstatus L|R on|off | keymap L|R src dst | devmode L|R n | call Name L|R [byte] | light L|R [same | reset | RRGGBB [effect [brightness [speed]]]] | leds L|R RRGGBB ... | dump secs\n"); return 1; }
     std::string cmd = argv[1];
     if (cmd == "dump") { Dump(argc > 2 ? atoi(argv[2]) : 20); return 0; }
     if (!InitSdk()) return 2;
@@ -275,7 +311,9 @@ int main(int argc, char** argv) {
             uint8_t buf[16] = {}; int st = Fn<PFN_DevIdPtr>(name.c_str())(d, SideId(argv[3]), buf);
             printf("%s(%s) -> %s [", name.c_str(), argv[3], StatusName(st)); for (int i = 0; i < 16; i++) printf("%02X ", buf[i]); printf("]\n");
         }
-    } else printf("bad args\n");
+    } else if (cmd == "light" && argc >= 3) Light(argv[2], argc - 3, argv + 3);
+    else if (cmd == "leds" && argc >= 4) Leds(argv[2], argc - 3, argv + 3);
+    else printf("bad args\n");
     Sleep(100);
     if (g_sapjoy) { int st = Fn<PFN_Release>("SAPJoy_Release")(g_sapjoy); printf("SAPJoy_Release -> %s\n", StatusName(st)); }
     return 0;

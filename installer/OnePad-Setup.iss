@@ -69,7 +69,8 @@ ko.CompHidHide=HidHide 드라이버 (실제 Xbox 패드를 Steam/게임에서 �
 ko.CompUsbip=usbip-win2 드라이버 (가상 Steam Deck 장치 전송 — 필수)
 ko.CompAzahar=Azahar 2126.1 (3DS 에뮬레이터) + 교착 우회 실행기 + 바로가기
 ko.CompSteamShortcut=Azahar를 Steam 라이브러리에 비Steam 게임으로 등록 (Steam이 잠시 종료됨)
-ko.CompAhk=AutoHotkey v2 + 3D One 단축키 (geo-11 등 3D 픽스 단축키와 겹쳐 AstraDepth3D가 꺼지는 Ctrl+F4 차단, 오른쪽 Alt = 입력 언어 전환)
+ko.CompAhk=AutoHotkey v2 + Ctrl+F4 차단 (geo-11 등 3D 픽스 단축키와 겹쳐 AstraDepth3D가 게임 중 꺼지는 것 방지)
+ko.CompAltKeys=Alt 키 변경: 오른쪽 Alt = 한/영 전환, 왼쪽 Alt+Shift = Alt+Tab
 ko.CompAstra=AstraDepth3D 자동 시작 작업 (AstraDepth3D가 설치된 경우)
 ko.CompPersonal=이 PC의 Azahar 설정·세이브 복원 (개인용 빌드 전용)
 ko.AzaharDirTitle=Azahar 설치 폴더
@@ -82,7 +83,8 @@ en.CompHidHide=HidHide driver (hides the real Xbox pad from Steam/games — requ
 en.CompUsbip=usbip-win2 driver (transport for the virtual Steam Deck — required)
 en.CompAzahar=Azahar 2126.1 (3DS emulator) + deadlock-free launcher + shortcuts
 en.CompSteamShortcut=Add Azahar to the Steam library as a non-Steam game (Steam is closed briefly)
-en.CompAhk=AutoHotkey v2 + 3D One hotkeys (block Ctrl+F4 that kills AstraDepth3D when 3D-fix tools like geo-11 share the hotkey; Right Alt = input language toggle)
+en.CompAhk=AutoHotkey v2 + Ctrl+F4 guard (keeps AstraDepth3D from quitting mid-game when 3D-fix tools like geo-11 use the same hotkey)
+en.CompAltKeys=Alt key changes: Right Alt = Korean/English input toggle, Left Alt+Shift = Alt+Tab
 en.CompAstra=AstraDepth3D autostart task (only if AstraDepth3D is installed)
 en.CompPersonal=Restore this PC's Azahar config and saves (personal build only)
 en.AzaharDirTitle=Azahar folder
@@ -102,6 +104,9 @@ Name: "usbip"; Description: "{cm:CompUsbip}"; Types: full custom; Flags: fixed
 Name: "azahar"; Description: "{cm:CompAzahar}"; Types: full
 Name: "azahar\steam"; Description: "{cm:CompSteamShortcut}"; Types: full
 Name: "ahk"; Description: "{cm:CompAhk}"; Types: full
+; the Alt key changes only suit Korean typing (they take Right Alt / AltGr away): on by default in Korean, opt-in otherwise
+Name: "ahk\altko"; Description: "{cm:CompAltKeys}"; Types: full; Languages: ko
+Name: "ahk\alt"; Description: "{cm:CompAltKeys}"; Flags: dontinheritcheck; Languages: en
 Name: "astra"; Description: "{cm:CompAstra}"; Types: full; Check: AstraInstalled
 #ifdef PERSONAL
 Name: "personal"; Description: "{cm:CompPersonal}"; Types: full
@@ -111,6 +116,7 @@ Name: "personal"; Description: "{cm:CompPersonal}"; Types: full
 Source: "{#Root}\bin\onepad.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "{#Root}\bin\probe.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "{#Root}\bin\azahar-launch.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
+Source: "{#Root}\bin\sdl-launch.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "{#Root}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "{#Root}\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
@@ -123,6 +129,11 @@ Source: "{#Root}\ahk\3D-One-Hotkeys.ahk"; DestDir: "{localappdata}\3D-One-Hotkey
 Source: "{#PERSONAL}\azahar-config\*"; DestDir: "{userappdata}\Azahar\config"; Components: personal; Flags: recursesubdirs onlyifdoesntexist uninsneveruninstall
 Source: "{#PERSONAL}\azahar-userdata\*"; DestDir: "{userappdata}\Azahar"; Components: personal; Flags: recursesubdirs onlyifdoesntexist uninsneveruninstall
 #endif
+
+[INI]
+; read by 3D-One-Hotkeys.ahk
+Filename: "{localappdata}\3D-One-Hotkeys\hotkeys.ini"; Section: "hotkeys"; Key: "alt_keys"; String: "1"; Components: ahk\altko ahk\alt
+Filename: "{localappdata}\3D-One-Hotkeys\hotkeys.ini"; Section: "hotkeys"; Key: "alt_keys"; String: "0"; Components: ahk and not (ahk\altko or ahk\alt)
 
 [Icons]
 Name: "{autoprograms}\Azahar"; Filename: "{code:AzaharDir}\azahar-launch.exe"; WorkingDir: "{code:AzaharDir}"; IconFilename: "{code:AzaharDir}\azahar.exe"; Components: azahar
@@ -140,13 +151,15 @@ Filename: "{sys}\tar.exe"; Parameters: "-xf ""{tmp}\azahar.zip"" -C ""{code:Azah
 Filename: "{cmd}"; Parameters: "/c copy /y ""{app}\bin\azahar-launch.exe"" ""{code:AzaharDir}\azahar-launch.exe"""; Components: azahar; Flags: runhidden waituntilterminated
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\tools\Add-SteamShortcut.ps1"" -Name Azahar -Exe ""{code:AzaharDir}\azahar-launch.exe"" -Icon ""{code:AzaharDir}\azahar.exe"" -SteamDir ""{code:SteamDir}"" -RestartSteam"; StatusMsg: "Steam..."; Components: azahar\steam; Check: SteamFound; Flags: runhidden waituntilterminated
 ; --- logon tasks ---
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\tools\Register-LogonTask.ps1"" -Name ""3D-One Hotkeys"" -Command ""{code:AhkExe}"" -Arguments ""\""{localappdata}\3D-One-Hotkeys\3D-One-Hotkeys.ahk\"""" -DelaySeconds 5 -Description ""3D-One hotkeys (Ctrl+F4 guard for AstraDepth3D + Right Alt = Korean/English)"""; Components: ahk; Flags: runhidden waituntilterminated
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\tools\Register-LogonTask.ps1"" -Name ""3D-One Hotkeys"" -Command ""{code:AhkExe}"" -Arguments ""\""{localappdata}\3D-One-Hotkeys\3D-One-Hotkeys.ahk\"""" -DelaySeconds 5 -Description ""3D-One hotkeys (Ctrl+F4 guard for AstraDepth3D, optional Alt key changes)"""; Components: ahk; Flags: runhidden waituntilterminated
 Filename: "{code:AhkExe}"; Parameters: """{localappdata}\3D-One-Hotkeys\3D-One-Hotkeys.ahk"""; Components: ahk; Flags: nowait
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\tools\Register-LogonTask.ps1"" -Name ""AstraDepth3D Autostart"" -Command ""C:\Program Files (x86)\AstraDepth3D\AstraDepth3D.exe"" -DelaySeconds 10 -Description ""AstraDepth3D autostart"""; Components: astra; Flags: runhidden waituntilterminated
-; --- OnePad: stop an older instance (any path), then start the new one; it registers its own logon task ---
+; --- OnePad: stop an older instance (any path), register the logon task, then start the new one ---
 Filename: "{app}\bin\onepad.exe"; Parameters: "--stop"; Flags: runhidden waituntilterminated; AfterInstall: WaitOldInstance
-; drop any logon task left by a previous install path so the new onepad.exe re-registers itself with {app}
+; drop any logon task left by a previous install path, then register the new one. Not left to the first start: a first installation asks for a
+; reboot (HidHide), and Setup then skips postinstall entries, so OnePad would not start after it
 Filename: "schtasks.exe"; Parameters: "/Delete /TN OnePad /F"; Flags: runhidden waituntilterminated
+Filename: "{app}\bin\onepad.exe"; Parameters: "--autostart"; Flags: runhidden waituntilterminated
 Filename: "{app}\bin\onepad.exe"; WorkingDir: "{app}\bin"; Flags: nowait postinstall; Description: "OnePad 시작 / Start OnePad"
 
 [UninstallRun]
